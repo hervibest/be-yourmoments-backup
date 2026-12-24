@@ -16,7 +16,6 @@ import (
 )
 
 type TransactionController interface {
-	CreateTransaction(ctx *fiber.Ctx) error
 	CreateTransactionV2(ctx *fiber.Ctx) error
 	Notify(ctx *fiber.Ctx) error
 	GetUserTransactionWithDetail(ctx *fiber.Ctx) error
@@ -35,40 +34,6 @@ func NewTransactionController(transactionUseCase contract.TransactionUseCase, cu
 		customValidator:    customValidator,
 		logs:               logs,
 	}
-}
-
-func (c *transactionController) CreateTransaction(ctx *fiber.Ctx) error {
-	request := new(model.CreateTransactionRequest)
-	auth := middleware.GetUser(ctx)
-
-	request.UserId = auth.UserId
-	request.CreatorId = auth.CreatorId
-	if err := helper.StrictBodyParser(ctx, request); err != nil {
-		return helper.ErrBodyParserResponseJSON(ctx, err)
-	}
-
-	if err := helper.MultipleULIDSliceParser(request.PhotoIds); err != nil {
-		return helper.ErrUseCaseResponseJSON(ctx, "Invalid photo Ids : ", err, c.logs)
-	}
-
-	if validatonErrs := c.customValidator.ValidateUseCase(request); validatonErrs != nil {
-		return helper.ErrValidationResponseJSON(ctx, validatonErrs)
-	}
-
-	response, err := c.transactionUseCase.CreateTransaction(ctx.Context(), request)
-	if err != nil {
-		return helper.ErrUseCaseResponseJSON(ctx, "Create transaction error : ", err, c.logs)
-	}
-
-	var httpStatus = http.StatusCreated
-	if (response.RedirectURL == "") || (response.SnapToken == "") {
-		httpStatus = http.StatusAccepted
-	}
-
-	return ctx.Status(httpStatus).JSON(model.WebResponse[*model.CreateTransactionResponse]{
-		Success: true,
-		Data:    response,
-	})
 }
 
 // TODO ROBUST VALIDATE FOR EXTERNAL HTTP CALL
