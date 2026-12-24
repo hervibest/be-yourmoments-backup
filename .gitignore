@@ -1,4 +1,23 @@
+# Environment & secrets
 .env
 .env.*
-
 *.json
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+go.work
+go.work.sum
+
+# GoLand / JetBrains
+.idea/
+*.iml
+
+# OS
+.DS_Store

@@ -1,5 +1,7 @@
 # Vibe Coding Guidelines Design
 
+> **Status: Draft** — `AGENTS.md` and `docs/vibe-coding/` are not implemented yet.
+
 ## Purpose
 
 Create a repository-specific instruction system that helps AI coding agents and
