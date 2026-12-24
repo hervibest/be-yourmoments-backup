@@ -84,26 +84,8 @@ func (u *userSimilarUsecase) CreateUserSimilar(ctx context.Context, request *pho
 
 	//TODO ISSUE #3 TYPE , CHECKSUM, HEIGHT, WIOTH
 
-	//YourMoments Type (AI Result)
-	newPhotoDetail := &entity.PhotoDetail{
-		Id:              ulid.Make().String(),
-		PhotoId:         request.GetPhotoDetail().GetPhotoId(),
-		FileName:        request.GetPhotoDetail().GetFileName(),
-		FileKey:         request.GetPhotoDetail().GetFileKey(),
-		Size:            request.GetPhotoDetail().GetSize(),
-		Type:            "JPG",
-		Checksum:        "1212",
-		Height:          121,
-		Width:           1212,
-		Url:             request.GetPhotoDetail().GetUrl(),
-		YourMomentsType: enum.YourMomentsType(request.GetPhotoDetail().GetYourMomentsType()),
-		CreatedAt:       request.GetPhotoDetail().GetCreatedAt().AsTime(),
-		UpdatedAt:       request.GetPhotoDetail().GetUpdatedAt().AsTime(),
-	}
-
-	_, err = u.photoDetailRepo.Create(tx, newPhotoDetail)
+	err = u.PopulateData(tx, request.GetPhotoDetail())
 	if err != nil {
-		log.Println(err)
 		return err
 	}
 
@@ -222,6 +204,31 @@ func (u *userSimilarUsecase) CreateUserFacecam(ctx context.Context, request *pho
 	return nil
 }
 
+func (u *userSimilarUsecase) PopulateData(tx *sqlx.Tx, bulkUserSimilar *photopb.PhotoDetail) error {
+	newPhotoDetail := &entity.PhotoDetail{
+		Id:              ulid.Make().String(),
+		PhotoId:         bulkUserSimilar.GetPhotoId(),
+		FileName:        bulkUserSimilar.GetFileName(),
+		FileKey:         bulkUserSimilar.GetFileKey(),
+		Size:            bulkUserSimilar.GetSize(),
+		Type:            "JPG",
+		Checksum:        "1212",
+		Height:          121,
+		Width:           1212,
+		Url:             bulkUserSimilar.GetUrl(),
+		YourMomentsType: enum.YourMomentsType(bulkUserSimilar.GetYourMomentsType()),
+		CreatedAt:       bulkUserSimilar.GetCreatedAt().AsTime(),
+		UpdatedAt:       bulkUserSimilar.GetUpdatedAt().AsTime(),
+	}
+
+	_, err := u.photoDetailRepo.Create(tx, newPhotoDetail)
+	if err != nil {
+		log.Println(err)
+		return err
+	}
+	return nil
+}
+
 func (u *userSimilarUsecase) CreateBulkUserSimilarPhotos(ctx context.Context, request *photopb.CreateBulkUserSimilarPhotoRequest) error {
 	tx, err := repository.BeginTxx(u.db, ctx, u.logs)
 	if err != nil {
@@ -263,25 +270,8 @@ func (u *userSimilarUsecase) CreateBulkUserSimilarPhotos(ctx context.Context, re
 	photoUserSimilarMap := make(map[string][]*entity.UserSimilarPhoto)
 
 	for _, bulkUserSimilar := range request.GetBulkUserSimilarPhoto() {
-		newPhotoDetail := &entity.PhotoDetail{
-			Id:              ulid.Make().String(),
-			PhotoId:         bulkUserSimilar.GetPhotoDetail().GetPhotoId(),
-			FileName:        bulkUserSimilar.GetPhotoDetail().GetFileName(),
-			FileKey:         bulkUserSimilar.GetPhotoDetail().GetFileKey(),
-			Size:            bulkUserSimilar.GetPhotoDetail().GetSize(),
-			Type:            "JPG",
-			Checksum:        "1212",
-			Height:          121,
-			Width:           1212,
-			Url:             bulkUserSimilar.GetPhotoDetail().GetUrl(),
-			YourMomentsType: enum.YourMomentsType(bulkUserSimilar.GetPhotoDetail().GetYourMomentsType()),
-			CreatedAt:       bulkUserSimilar.GetPhotoDetail().GetCreatedAt().AsTime(),
-			UpdatedAt:       bulkUserSimilar.GetPhotoDetail().GetUpdatedAt().AsTime(),
-		}
-
-		_, err = u.photoDetailRepo.Create(tx, newPhotoDetail)
+		err := u.PopulateData(tx, bulkUserSimilar.GetPhotoDetail())
 		if err != nil {
-			log.Println(err)
 			return err
 		}
 
