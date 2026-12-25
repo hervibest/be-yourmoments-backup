@@ -13,6 +13,10 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,9 +26,9 @@ jobs:
 
       - name: Login to GitHub Container Registry
         run: |
-          echo "${{ secrets.REGISTRY_PASSWORD }}" | \
-          sudo docker login $REGISTRY \
-            -u ${{ secrets.REGISTRY_USERNAME }} \
+          echo "${{ secrets.GITHUB_TOKEN }}" | \
+          docker login ghcr.io \
+            -u ${{ github.actor }} \
             --password-stdin
 
       # ======================
@@ -32,54 +36,58 @@ jobs:
       # ======================
       - name: Build & Push photo-svc
         run: |
-          sudo docker build \
+           docker build \
             -f photo-svc/Dockerfile \
             -t $REGISTRY/$IMAGE_NAMESPACE/photo-svc:$VERSION .
-          sudo docker push $REGISTRY/$IMAGE_NAMESPACE/photo-svc:$VERSION
+           docker push $REGISTRY/$IMAGE_NAMESPACE/photo-svc:$VERSION
 
       # ======================
       # upload-svc
       # ======================
       - name: Build & Push upload-svc
         run: |
-          sudo docker build \
+           docker build \
             -f upload-svc/Dockerfile \
             -t $REGISTRY/$IMAGE_NAMESPACE/upload-svc:$VERSION .
-          sudo docker push $REGISTRY/$IMAGE_NAMESPACE/upload-svc:$VERSION
+           docker push $REGISTRY/$IMAGE_NAMESPACE/upload-svc:$VERSION
 
       # ======================
       # user-svc
       # ======================
       - name: Build & Push user-svc
         run: |
-          sudo docker build \
+           docker build \
             -f user-svc/Dockerfile \
             -t $REGISTRY/$IMAGE_NAMESPACE/user-svc:$VERSION .
-          sudo docker push $REGISTRY/$IMAGE_NAMESPACE/user-svc:$VERSION
+           docker push $REGISTRY/$IMAGE_NAMESPACE/user-svc:$VERSION
 
       # ======================
       # transaction-svc
       # ======================
       - name: Build & Push transaction-svc
         run: |
-          sudo docker build \
+           docker build \
             -f transaction-svc/Dockerfile \
             -t $REGISTRY/$IMAGE_NAMESPACE/transaction-svc:$VERSION .
-          sudo docker push $REGISTRY/$IMAGE_NAMESPACE/transaction-svc:$VERSION
+           docker push $REGISTRY/$IMAGE_NAMESPACE/transaction-svc:$VERSION
 
       # ======================
       # notification-svc
       # ======================
       - name: Build & Push notification-svc
         run: |
-          sudo docker build \
+           docker build \
             -f notification-svc/Dockerfile \
             -t $REGISTRY/$IMAGE_NAMESPACE/notification-svc:$VERSION .
-          sudo docker push $REGISTRY/$IMAGE_NAMESPACE/notification-svc:$VERSION
-
+           docker push $REGISTRY/$IMAGE_NAMESPACE/notification-svc:$VERSION
   deploy:
     runs-on: ubuntu-latest
     needs: build-and-push
+
+    env:
+      APP_VERSION: ${{ github.ref_name }}
+      REGISTRY: ghcr.io
+      IMAGE_NAMESPACE: hervibest
 
     steps:
       - name: Setup SSH agent
@@ -92,17 +100,31 @@ jobs:
           ssh -o StrictHostKeyChecking=no \
           ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << EOF
 
-          set -e
-          cd /app/be-yourmoments-backup
+          set -euo pipefail
 
-          echo "APP_VERSION=${GITHUB_REF_NAME}" > .env
+          cd /home/ubuntu/app/be-yourmoments-backup
 
-          sudo docker login ghcr.io -u hervibest -p "${{ secrets.REGISTRY_PASSWORD }}"
+          grep -q "^APP_VERSION=" .env && \
+            sed -i "s|^APP_VERSION=.*|APP_VERSION=${APP_VERSION}|" .env || \
+            echo "APP_VERSION=${APP_VERSION}" >> .env
 
-          sudo docker compose -f docker-compose-dev.yaml pull
-          sudo docker compose -f docker-compose-dev.yaml down
-          sudo docker compose -f docker-compose-dev.yaml up -d
-          sudo docker image prune -f
+          echo "🔐 Login to GHCR"
+          echo "${{ secrets.REGISTRY_PASSWORD }}" | \
+            docker login ${REGISTRY} \
+            -u hervibest \
+            --password-stdin
 
+          echo "📦 Pull images"
+          docker compose -f docker-compose-dev.yaml pull
+
+          echo "🛑 Stop containers"
+          docker compose -f docker-compose-dev.yaml down
+
+          echo "🚀 Start containers"
+          docker compose -f docker-compose-dev.yaml up -d
+
+          echo "🧹 Cleanup images"
+          docker image prune -f
+
+          echo "✅ Deploy finished"
           EOF
-

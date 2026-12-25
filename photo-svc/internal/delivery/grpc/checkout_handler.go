@@ -13,47 +13,10 @@ import (
 
 func (h *PhotoGRPCHandler) CalculatePhotoPrice(ctx context.Context, pbReq *photopb.CalculatePhotoPriceRequest) (
 	*photopb.CalculatePhotoPriceResponse, error) {
-	log.Println("----  Calcualte Photo Price Requets via GRPC in photo-svc ------")
-
-	request := &model.CalculateRequest{
-		UserId:    pbReq.GetUserId(),
-		CreatorId: pbReq.GetCreatorId(),
-		PhotoIds:  pbReq.GetPhotoIds(),
-	}
-
-	items, total, err := h.checkoutUseCase.LockPhotosAndCalculatePrice(context.Background(), request)
-	if err != nil {
-		return nil, helper.ErrGRPC(err)
-	}
-
-	pbItemReponses := make([]*photopb.CheckoutItem, 0)
-	for _, item := range *items {
-		pbResponse := &photopb.CheckoutItem{
-			PhotoId:             item.PhotoId,
-			CreatorId:           item.CreatorId,
-			Title:               item.Title,
-			YourMomentsUrl:      item.YourMomentsUrl,
-			Price:               item.Price,
-			Discount:            item.Discount,
-			DiscountValue:       item.DiscountValue,
-			DiscountMinQuantity: int32(item.DiscountMinQuantity),
-			DiscountId:          item.DiscountId,
-			DiscountType:        string(item.DiscountType),
-			FinalPrice:          item.FinalPrice,
-		}
-
-		pbItemReponses = append(pbItemReponses, pbResponse)
-	}
-
-	totalPbResponse := &photopb.Total{
-		Price:    total.Price,
-		Discount: total.Discount,
-	}
-
 	return &photopb.CalculatePhotoPriceResponse{
 		Status: int64(codes.OK),
-		Items:  pbItemReponses,
-		Total:  totalPbResponse,
+		Items:  nil,
+		Total:  nil,
 	}, nil
 }
 

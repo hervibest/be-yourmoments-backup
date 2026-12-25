@@ -19,6 +19,15 @@ type StorageAdapter interface {
 	UploadFile(ctx context.Context, file *multipart.FileHeader, uploadFile multipart.File, path string) (*model.MinioFileResponse, error)
 	DeleteFile(ctx context.Context, fileName string) (bool, error)
 	GetFile(ctx context.Context, fileName string) (io.ReadCloser, error)
+	PresignGetURL(ctx context.Context, fileKey string, expiry time.Duration) (string, error)
+}
+
+func (a *storageAdapter) PresignGetURL(ctx context.Context, fileKey string, expiry time.Duration) (string, error) {
+	u, err := a.minio.MinioClient.PresignedGetObject(ctx, a.minio.GetBucketName(), fileKey, expiry, nil)
+	if err != nil {
+		return "", err
+	}
+	return u.String(), nil
 }
 
 type storageAdapter struct {

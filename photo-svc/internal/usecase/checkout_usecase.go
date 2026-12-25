@@ -23,7 +23,6 @@ import (
 type CheckoutUseCase interface {
 	PreviewCheckout(ctx context.Context, request *model.PreviewCheckoutRequest) (*model.PreviewCheckoutResponse, error)
 	OwnerOwnPhotos(ctx context.Context, request *model.OwnerOwnPhotosRequest) error
-	LockPhotosAndCalculatePrice(ctx context.Context, request *model.CalculateRequest) (*[]*model.CheckoutItem, *model.Total, error)
 	LockPhotosAndCalculatePriceV2(ctx context.Context, request *model.CalculateV2Request) (*[]*model.CheckoutItem, *model.Total, error)
 	CancelPhotos(ctx context.Context, request *model.CancelPhotosRequest) error
 }
@@ -62,32 +61,6 @@ func (u *checkoutUseCase) PreviewCheckout(ctx context.Context, previewRequest *m
 	}
 
 	return converter.CheckoutItemToResponse(result, total.Price, total.Discount, &now), nil
-}
-
-func (u *checkoutUseCase) LockPhotosAndCalculatePrice(ctx context.Context, request *model.CalculateRequest) (*[]*model.CheckoutItem, *model.Total, error) {
-	tx, err := repository.BeginTxx(u.db, ctx, u.logs)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	defer func() {
-		repository.Rollback(err, tx, ctx, u.logs)
-	}()
-
-	result, total, err := u.calculatePrice(ctx, tx, request, true)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if err := u.photoRepository.UpdatePhotoStatusesByIDs(ctx, tx, enum.PhotoStatusInTransactionEnum, request.PhotoIds); err != nil {
-		return nil, nil, helper.WrapInternalServerError(u.logs, "failed to update photo statuses by photo ids with status IN_TRANSACTION ", err)
-	}
-
-	if err := repository.Commit(tx, u.logs); err != nil {
-		return nil, nil, err
-	}
-
-	return result, total, err
 }
 
 func (u *checkoutUseCase) LockPhotosAndCalculatePriceV2(ctx context.Context, request *model.CalculateV2Request) (*[]*model.CheckoutItem, *model.Total, error) {
@@ -168,11 +141,17 @@ func (u *checkoutUseCase) LockPhotosAndCalculatePriceV2(ctx context.Context, req
 		return nil, nil, helper.NewUseCaseError(errorcode.ErrInvalidArgument, "Total discount has changed")
 	}
 
-	if err := u.photoRepository.UpdatePhotoStatusesByIDs(ctx, tx, enum.PhotoStatusInTransactionEnum, photoIDs); err != nil {
-		return nil, nil, helper.WrapInternalServerError(u.logs, "failed to update photo statuses by photo ids with status IN_TRANSACTION ", err)
+	var affected int64
+	affected, err = u.photoRepository.ReservePhotosByIDs(ctx, tx, photoIDs)
+	if err != nil {
+		return nil, nil, helper.WrapInternalServerError(u.logs, "failed to reserve photos with status IN_TRANSACTION ", err)
+	}
+	if affected != int64(len(itemMap)) {
+		err = helper.NewUseCaseError(errorcode.ErrInvalidArgument, "One or more photos are no longer available")
+		return nil, nil, err
 	}
 
-	if err := repository.Commit(tx, u.logs); err != nil {
+	if err = repository.Commit(tx, u.logs); err != nil {
 		return nil, nil, err
 	}
 

@@ -24,7 +24,6 @@ func worker(ctx context.Context) error {
 	redisConfig := config.NewRedisClient()
 	firebaseConfig := config.NewFirebaseConfig()
 
-	config.DeletePhotoStream(jetStreamConfig, logs)
 	config.InitPhotoStream(jetStreamConfig, logs)
 	config.InitUserDeviceStream(jetStreamConfig, logs)
 

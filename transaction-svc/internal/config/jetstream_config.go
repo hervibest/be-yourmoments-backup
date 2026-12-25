@@ -27,8 +27,7 @@ func NewJetStream() nats.JetStreamContext {
 }
 
 func InitCreatorStream(js nats.JetStreamContext) {
-	err := js.DeleteStream("Creator_STREAM")
-	_, err = js.AddStream(&nats.StreamConfig{
+	_, err := js.AddStream(&nats.StreamConfig{
 		Name:     "CREATOR_STREAM",
 		Subjects: []string{"creator.created"},
 		Storage:  nats.FileStorage,

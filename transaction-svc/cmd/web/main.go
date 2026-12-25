@@ -36,6 +36,7 @@ import (
 	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
+	"google.golang.org/grpc/resolver"
 )
 
 var logs = logger.New("main")
@@ -89,6 +90,9 @@ func webServer(ctx context.Context) error {
 		return err
 	}
 
+	//Resolver for gRPC + Consul resilience
+	resolver.Register(consul.NewConsulResolverBuilder(registry.GetConsulClient()))
+
 	go func() {
 		<-ctx.Done()
 		logs.Log("Context canceled. Deregistering services...")
@@ -113,13 +117,15 @@ func webServer(ctx context.Context) error {
 		logs.Error(err)
 	}
 
-	userAdapter, err := adapter.NewUserAdapter(ctx, registry, logs)
+	userAdapter, err := adapter.NewUserAdapter(ctx, logs)
 	if err != nil {
 		logs.Error(err)
 	}
 	cacheAdapter := adapter.NewCacheAdapter(redisConfig)
 	paymentAdapter := adapter.NewPaymentAdapter(midtransConfig, cacheAdapter, logs)
 	messagingAdapter := adapter.NewMessagingAdapter(jetStreamConfig)
+	jwtAdapter := adapter.NewJWTAdapter()
+
 	transactionProducer := producer.NewTransactionProducer(cacheAdapter, messagingAdapter, logs)
 
 	customValidator := helper.NewCustomValidator()
@@ -157,7 +163,9 @@ func webServer(ctx context.Context) error {
 	walletController := http.NewWalletController(walletUseCase, logs)
 	transactionWalletCtrl := http.NewTransactionWalletController(transactionWalletUC, customValidator, logs)
 
-	authMiddleware := middleware.NewUserAuth(userAdapter, tracer, logs)
+	authMiddlewareV2 := middleware.NewAuthMiddleware(userAdapter, logs, tracer, jwtAdapter, cacheAdapter)
+
+	// authMiddleware := middleware.NewUserAuth(userAdapter, tracer, logs)
 	creatorMiddleware := middleware.NewCreatorMiddleware(photoAdapter, tracer, logs)
 	walletMiddleware := middleware.NewWalletMiddleware(walletUseCase, tracer, logs)
 
@@ -199,7 +207,7 @@ func webServer(ctx context.Context) error {
 
 	serverErrors := make(chan error, 1)
 	route := route.NewRoute(app, transactionController, bankController, bankWalletController, reviewController,
-		withdarawlController, walletController, transactionWalletCtrl, authMiddleware, creatorMiddleware, walletMiddleware)
+		withdarawlController, walletController, transactionWalletCtrl, authMiddlewareV2.NewUserAuthV2(), creatorMiddleware, walletMiddleware)
 
 	route.SetupRoute()
 	app.Use(cors.New())

@@ -61,7 +61,7 @@ func (r *walletRepository) FindById(ctx context.Context, db Querier, walletId st
         WHERE id = $1
     `
 	if forUpdate {
-		query += " FOR UDPATE"
+		query += " FOR UPDATE"
 	}
 	wallet := new(entity.Wallet)
 	err := db.GetContext(ctx, wallet, query, walletId)
@@ -118,7 +118,7 @@ func (r *walletRepository) FindIdByCreatorId(ctx context.Context, db Querier, cr
         SELECT id
         FROM wallets
         WHERE creator_id = $1
-    `	
+    `
 	var walletId string
 	err := db.GetContext(ctx, &walletId, query, creatorId)
 	if err != nil {

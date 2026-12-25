@@ -46,22 +46,11 @@ func InitPhotoStream(js nats.JetStreamContext, log logger.Log) {
 		Storage:  nats.FileStorage,
 	})
 
-	if err != nil {
-		log.CustomError("failed to cerate photo_stream ", err)
-	}
 	if err != nil && err != nats.ErrStreamNameAlreadyInUse {
 		log.CustomError("failed to setup photo stream", err)
-	}
-	log.Log("successfully created PHOTO_STREAM")
-}
-
-func DeletePhotoStream(js nats.JetStreamContext, log logger.Log) {
-	err := js.DeleteStream("PHOTO_STREAM")
-	if err != nil {
-		log.CustomError("failed to delete stream", err)
 		return
 	}
-	log.Log("successfully deleted PHOTO_STREAM")
+	log.Log("successfully initialized PHOTO_STREAM")
 }
 
 func InitUserDeviceStream(js nats.JetStreamContext, log logger.Log) {
