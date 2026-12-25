@@ -7,7 +7,7 @@ Verified from source code review. Each item lists the impact, where it happens, 
 | ID | Issue | Service(s) | Status |
 | --- | --- | --- | --- |
 | YM-001 | [Startup deletes JetStream streams](#ym-001-stream-deletion-on-startup) | Photo, Notification, Transaction | Fixed |
-| YM-002 | [Concurrent buyers can reserve the same photo](#ym-002-concurrent-photo-reservations) | Photo, Transaction | Open |
+| YM-002 | [Concurrent buyers can reserve the same photo](#ym-002-concurrent-photo-reservations) | Photo, Transaction | Fixed |
 | YM-003 | [Production Midtrans config still uses Sandbox](#ym-003-midtrans-environment-mismatch) | Transaction | Open |
 | YM-004 | [Photo file endpoint has no authentication](#ym-004-unauthenticated-photo-file-endpoint) | Photo | Open |
 | YM-005 | [Withdrawal wallet lock has a SQL typo (`FOR UDPATE`)](#ym-005-withdrawal-wallet-lock-sql-typo) | Transaction | Open |

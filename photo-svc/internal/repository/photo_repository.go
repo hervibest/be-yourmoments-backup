@@ -46,6 +46,7 @@ type PhotoRepository interface {
 	AddPhotoTotal(ctx context.Context, tx Querier, photoID string, count int) error
 	UserGetPhotoWithDetail(ctx context.Context, tx Querier, photoIDs []string, userID string) ([]*entity.PhotoWithDetail, error)
 	UpdatePhotoStatusesByIDs(ctx context.Context, tx Querier, status enum.PhotoStatusEnum, ids []string) error
+	ReservePhotosByIDs(ctx context.Context, tx Querier, ids []string) (int64, error)
 }
 
 type photoRepository struct {
@@ -209,9 +210,9 @@ func (r *photoRepository) GetSimilarPhotosByIDs(ctx context.Context, tx Querier,
 		AND
 			p.status = 'AVAILABLE'
 			`
-	// if forUpdate {
-	// 	query += ` FOR UPDATE`
-	// }
+	if forUpdate {
+		query += ` ORDER BY p.id FOR UPDATE OF p`
+	}
 
 	if err := tx.SelectContext(ctx, &photos, query, ids, userId, creatorId); err != nil {
 		return nil, err
@@ -437,4 +438,13 @@ func (r *photoRepository) UpdatePhotoStatusesByIDs(ctx context.Context, tx Queri
 		return err
 	}
 	return nil
+}
+
+func (r *photoRepository) ReservePhotosByIDs(ctx context.Context, tx Querier, ids []string) (int64, error) {
+	query := `UPDATE photos SET status = $1 WHERE id = ANY($2) AND status = $3 AND owned_by_user_id IS NULL`
+	res, err := tx.ExecContext(ctx, query, enum.PhotoStatusInTransactionEnum, ids, enum.PhotoStatusAvailableEnum)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
