@@ -9,7 +9,7 @@ Verified from source code review. Each item lists the impact, where it happens, 
 | YM-001 | [Startup deletes JetStream streams](#ym-001-stream-deletion-on-startup) | Photo, Notification, Transaction | Fixed |
 | YM-002 | [Concurrent buyers can reserve the same photo](#ym-002-concurrent-photo-reservations) | Photo, Transaction | Fixed |
 | YM-003 | [Production Midtrans config still uses Sandbox](#ym-003-midtrans-environment-mismatch) | Transaction | Open |
-| YM-004 | [Photo file endpoint has no authentication](#ym-004-unauthenticated-photo-file-endpoint) | Photo | Open |
+| YM-004 | [Photo file endpoint has no authentication](#ym-004-unauthenticated-photo-file-endpoint) | Photo | Fixed |
 | YM-005 | [Withdrawal wallet lock has a SQL typo (`FOR UDPATE`)](#ym-005-withdrawal-wallet-lock-sql-typo) | Transaction | Open |
 
 ---
@@ -39,8 +39,8 @@ Verified from source code review. Each item lists the impact, where it happens, 
 
 - **Impact:** Anyone with a `fileKey` can download objects from `GET /api/photo/` without authenticating, and responses set a public 1-hour cache header.
 - **Where:** [photo_route.go](../photo-svc/internal/delivery/http/route/photo_route.go) (`SetupPhotoRoute`) and [photo_controller.go](../photo-svc/internal/delivery/http/controller/photo_controller.go) (`GetPhotoFile`).
-- **Fix:** Require authentication + ownership/match checks for private originals, or restrict this endpoint to public watermarked files only.
-- **Done when:** Integration tests confirm unauthenticated requests for private originals return `401`/`403`.
+- **Fix (applied):** `GET /api/photo/` now serves only keys registered in `photo_details` as `ISYOU`/`YOU` previews (others → `404`, malformed keys → `400`). Paid originals are served via authenticated `GET /api/photo/download/:photoId`, which returns a 5-minute MinIO presigned URL to the owner or creator only, with `Cache-Control: private, no-store`.
+- **Done when:** Integration tests confirm unauthenticated requests for private originals return `401`/`403`/`404`.
 
 ## YM-005 Withdrawal wallet lock SQL typo
 

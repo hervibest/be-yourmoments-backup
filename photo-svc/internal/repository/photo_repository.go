@@ -47,6 +47,8 @@ type PhotoRepository interface {
 	UserGetPhotoWithDetail(ctx context.Context, tx Querier, photoIDs []string, userID string) ([]*entity.PhotoWithDetail, error)
 	UpdatePhotoStatusesByIDs(ctx context.Context, tx Querier, status enum.PhotoStatusEnum, ids []string) error
 	ReservePhotosByIDs(ctx context.Context, tx Querier, ids []string) (int64, error)
+	IsPublicPreviewKey(ctx context.Context, tx Querier, fileKey string) (bool, error)
+	FindCollectionKeyForUser(ctx context.Context, tx Querier, photoID, userID, creatorID string) (string, error)
 }
 
 type photoRepository struct {
@@ -438,6 +440,24 @@ func (r *photoRepository) UpdatePhotoStatusesByIDs(ctx context.Context, tx Queri
 		return err
 	}
 	return nil
+}
+
+func (r *photoRepository) IsPublicPreviewKey(ctx context.Context, tx Querier, fileKey string) (bool, error) {
+	var ok bool
+	query := `SELECT EXISTS (SELECT 1 FROM photo_details WHERE file_key = $1 AND your_moments_type IN ('ISYOU', 'YOU'))`
+	err := tx.GetContext(ctx, &ok, query, fileKey)
+	return ok, err
+}
+
+// Returns sql.ErrNoRows when the photo has no original or the caller is neither owner nor creator.
+func (r *photoRepository) FindCollectionKeyForUser(ctx context.Context, tx Querier, photoID, userID, creatorID string) (string, error) {
+	var fileKey string
+	query := `SELECT pd.file_key FROM photos p
+		JOIN photo_details pd ON pd.photo_id = p.id AND pd.your_moments_type = 'COLLECTION'
+		WHERE p.id = $1 AND (p.owned_by_user_id = $2 OR p.creator_id = $3)
+		LIMIT 1`
+	err := tx.GetContext(ctx, &fileKey, query, photoID, userID, creatorID)
+	return fileKey, err
 }
 
 func (r *photoRepository) ReservePhotosByIDs(ctx context.Context, tx Querier, ids []string) (int64, error) {

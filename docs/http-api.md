@@ -116,7 +116,7 @@ Other transaction endpoints:
 | **User** | `/api/users` | `GET /current`, `GET/PUT /profile`, `PUT /similarity` (1–9), `POST /profile/upload-profile-image`, `POST /profile/upload-profile-cover` |
 | **User** | `/api/users` | `GET /dm`, `POST /room`, `GET /token/:uid`, `POST /send-message` |
 | **Photo** | `/api/discount` | `GET /`, `GET /:discountId`, `POST /create`, `PUT /activate/:discountId`, `PUT /deactivate/:discountId` |
-| **Photo** | `/api/photo` | `GET /` (reads `fileKey`, **no auth middleware** — see [YM-004](KNOWN_ISSUES.md#ym-004-unauthenticated-photo-file-endpoint)) |
+| **Photo** | `/api/photo` | `GET /?fileKey=...` (public, watermarked previews only; `404` otherwise), `GET /download/:photoId` *(auth)* → `{ "url", "expires_at" }` 5-minute presigned link to the original, owner or creator only |
 | **Transaction** | `/api/wallet` | `GET /`, `GET /transaction/` |
 | **Transaction** | `/api/bank` | `GET /`, `GET /:bankId`, `POST /create`, `DELETE /delete/:bankId` |
 | **Transaction** | `/api/wallet/bank` | `GET /`, `POST /add`, `DELETE /delete/:bankWalletId` |

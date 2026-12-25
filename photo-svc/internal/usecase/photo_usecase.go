@@ -32,6 +32,7 @@ type PhotoUseCase interface {
 	CreateBulkPhoto(ctx context.Context, request *photopb.CreateBulkPhotoRequest) error
 	GetBulkPhotoDetail(ctx context.Context, request *model.GetBulkPhotoDetailRequest) (*model.GetBulkPhotoDetailResponse, error)
 	GetPhotoFile(ctx context.Context, filename string) (io.ReadCloser, error)
+	GetOriginalDownloadURL(ctx context.Context, photoID, userID, creatorID string) (string, time.Time, error)
 	UserGetPhotoWithDetail(ctx context.Context, photoIDs []string, userID string) (*photopb.GetPhotoWithDetailsResponse, error)
 }
 
@@ -291,6 +292,15 @@ func (u *photoUsecase) GetBulkPhotoDetail(ctx context.Context, request *model.Ge
 }
 
 func (u *photoUsecase) GetPhotoFile(ctx context.Context, filename string) (io.ReadCloser, error) {
+	// Only watermarked previews are public; originals go through GetOriginalDownloadURL.
+	ok, err := u.photoRepo.IsPublicPreviewKey(ctx, u.db, filename)
+	if err != nil {
+		return nil, helper.WrapInternalServerError(u.logs, "failed to check public preview key", err)
+	}
+	if !ok {
+		return nil, helper.NewUseCaseError(errorcode.ErrResourceNotFound, "File not found")
+	}
+
 	object, err := u.storageAdapter.GetFile(ctx, filename)
 	if err != nil {
 		if strings.Contains(err.Error(), "file not found") {
@@ -300,6 +310,23 @@ func (u *photoUsecase) GetPhotoFile(ctx context.Context, filename string) (io.Re
 	}
 
 	return object, nil
+}
+
+func (u *photoUsecase) GetOriginalDownloadURL(ctx context.Context, photoID, userID, creatorID string) (string, time.Time, error) {
+	fileKey, err := u.photoRepo.FindCollectionKeyForUser(ctx, u.db, photoID, userID, creatorID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", time.Time{}, helper.NewUseCaseError(errorcode.ErrResourceNotFound, "Photo not found")
+		}
+		return "", time.Time{}, helper.WrapInternalServerError(u.logs, "failed to find original photo key", err)
+	}
+
+	const expiry = 5 * time.Minute
+	url, err := u.storageAdapter.PresignGetURL(ctx, fileKey, expiry)
+	if err != nil {
+		return "", time.Time{}, helper.WrapInternalServerError(u.logs, "failed to presign original photo url", err)
+	}
+	return url, time.Now().Add(expiry), nil
 }
 
 func (u *photoUsecase) UserGetPhotoWithDetail(ctx context.Context, photoIDs []string, userID string) (*photopb.GetPhotoWithDetailsResponse, error) {

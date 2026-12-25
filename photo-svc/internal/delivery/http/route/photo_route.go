@@ -1,7 +1,7 @@
 package route
 
 func (r *RouteConfig) SetupPhotoRoute() {
-	exploreRoutes := r.App.Group("/api/photo")
-	// exploreRoutes.Get("/:bulkPhotoId", r.PhotoController.GetBulkPhotoDetail)
-	exploreRoutes.Get("/", r.PhotoController.GetPhotoFile)
+	photoRoutes := r.App.Group("/api/photo")
+	photoRoutes.Get("/", r.PhotoController.GetPhotoFile)
+	photoRoutes.Get("/download/:photoId", r.AuthMiddleware, r.CreatorMiddleware, r.PhotoController.DownloadOriginal)
 }
