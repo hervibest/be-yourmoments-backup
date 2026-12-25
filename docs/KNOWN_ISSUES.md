@@ -6,7 +6,7 @@ Verified from source code review. Each item lists the impact, where it happens, 
 
 | ID | Issue | Service(s) | Status |
 | --- | --- | --- | --- |
-| YM-001 | [Startup deletes JetStream streams](#ym-001-stream-deletion-on-startup) | Photo, Notification, User | Open |
+| YM-001 | [Startup deletes JetStream streams](#ym-001-stream-deletion-on-startup) | Photo, Notification, Transaction | Fixed |
 | YM-002 | [Concurrent buyers can reserve the same photo](#ym-002-concurrent-photo-reservations) | Photo, Transaction | Open |
 | YM-003 | [Production Midtrans config still uses Sandbox](#ym-003-midtrans-environment-mismatch) | Transaction | Open |
 | YM-004 | [Photo file endpoint has no authentication](#ym-004-unauthenticated-photo-file-endpoint) | Photo | Open |
@@ -26,7 +26,7 @@ Verified from source code review. Each item lists the impact, where it happens, 
 - **Impact:** Two buyers can reserve the same photo at the same time and both proceed to payment.
 - **Where:** `GetSimilarPhotosByIDs` in [photo_repository.go](../photo-svc/internal/repository/photo_repository.go) has `FOR UPDATE` commented out, and `UpdatePhotoStatusesByIDs` filters only by `id`.
 - **Fix:** Guard reservation updates with `WHERE id = ANY(...) AND status = 'AVAILABLE' AND owned_by_user_id IS NULL`, verify affected row count equals requested distinct IDs, and roll back on mismatch.
-- **Done when:** A concurrent integration test with two buyers against the same photo lets exactly one succeed (covering both v1 and v2 checkout).
+- **Done when:** A concurrent integration test with two buyers against the same photo lets exactly one succeed.
 
 ## YM-003 Midtrans environment mismatch
 

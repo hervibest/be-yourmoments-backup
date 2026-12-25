@@ -97,10 +97,9 @@ There are 3 upload types:
 
 If the buyer removes 1 photo from A, A drops to the qty-2 flat rule (`1,000` off each), so you must re-run preview rather than subtracting the removed photo's old price.
 
-### Preview vs. Reserve (v1 vs. v2)
+### Preview vs. Reserve
 - **Preview** (`POST /api/checkout/preview` on Photo): Read-only quote. Does not lock photos.
-- **Checkout v1** (`POST /api/transaction/create`): Sends `photo_ids`; Photo calculates prices and marks photos `IN_TRANSACTION`.
-- **Checkout v2** (`POST /api/v2/transaction/create`, recommended): Sends the full preview quote; Photo recalculates and **rejects** if any price/discount changed, otherwise marks photos `IN_TRANSACTION`.
+- **Checkout** (`POST /api/transaction/create`): Sends `photo_ids`; Photo calculates prices/discounts server-side and marks photos `IN_TRANSACTION`.
 
 > **Known risk:** Concurrent buyers can currently race on the same photo because `FOR UPDATE` is commented out. See [YM-002](KNOWN_ISSUES.md#ym-002-concurrent-photo-reservations).
 
@@ -117,8 +116,8 @@ sequenceDiagram
     participant J as JetStream
     B->>P: Preview photo IDs
     P-->>B: Quote (items + totals)
-    B->>T: POST /api/v2/transaction/create
-    T->>P: gRPC CalculatePhotoPriceV2
+    B->>T: POST /api/transaction/create
+    T->>P: gRPC CalculatePhotoPrice
     P-->>T: Reserved (IN_TRANSACTION)
     T->>T: Save order, details & items
     T->>M: Create Snap token

@@ -4,11 +4,6 @@
 
 Use this page when an HTTP request succeeds (`200`/`201`) but the downstream effect didn't happen. Subject names are **case-sensitive** (AI requests are UPPERCASE; everything else is lowercase).
 
-> **Warning — Startup stream deletion ([YM-001](KNOWN_ISSUES.md#ym-001-stream-deletion-on-startup)):**
-> - `photo-svc` deletes and recreates `AI_SIMILAR_STREAM` on startup.
-> - `notification-svc` deletes and recreates `PHOTO_STREAM` on startup (which also wipes `user-svc`'s `photo.persist.facecam` consumer).
-> Always use an isolated NATS broker in development.
-
 ## All JetStream events
 
 ### 1. Accounts, creators & reviews

@@ -12,8 +12,6 @@ Run all commands from the repository root.
   - [init/](../init/) automatically creates the 4 databases: `user_svc`, `photo_svc`, `transaction_svc`, `notification_svc`.
 - For face matching, run the external [ai-yourmoments](https://github.com/hervibest/ai-yourmoments) service.
 
-> **Use an isolated NATS broker.** Starting `photo-svc` or `notification-svc` deletes and recreates JetStream streams ([YM-001](KNOWN_ISSUES.md#ym-001-stream-deletion-on-startup)).
-
 ---
 
 ## 1. Create `.env` files
@@ -87,7 +85,7 @@ Run `user-svc` auth unit tests:
 | Login works, but creator/wallet route fails | Check `photo_svc.creators` for `user_id` | Check NATS `user.created` and `creator.created` |
 | Upload returns `201`, photo never shows in Explore | Check MinIO object & `photo_svc.photos` | Check `AI.*.PROCESS` / `ai.*` events and `user_similar_photos` |
 | Match exists, no push notification | Check `notification_svc.user_devices` & Redis `fcm_tokens:<userId>` | Check `PHOTO_STREAM` (was it deleted on restart?) & FCM logs |
-| Preview works, v2 checkout fails | Check photo `status` & discount rules | Re-run preview; check if another order reserved the photo |
+| Preview works, checkout fails | Check photo `status` & discount rules | Re-run preview; check if another order reserved the photo |
 | Checkout returns `202` | Keep `transaction_id` and inspect `transactions` row | Check Midtrans connectivity / `midtrans:recovery` Redis stream |
 | Order expired, photo still `IN_TRANSACTION` | Check `transactions.status` & `internal_status` | Check `transaction.canceled` event and Photo consumer logs |
 | Paid in Midtrans, buyer doesn't own photo | Check `transactions` and `transaction_wallets` | Check `transaction.settled` publish logs and `photo_svc.photos` |

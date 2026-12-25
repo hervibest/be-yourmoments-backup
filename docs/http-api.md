@@ -84,43 +84,19 @@ Saved lists under `/api/explore` (all require auth):
 
 ## Step 4: Create order & check payment (`transaction-svc`)
 
-Use **v2** (`POST /api/v2/transaction/create`) with the quote from Step 3 (omit display-only fields like `your_moments_url` and `created_at`; omit `discount` if there is none):
-
-```json
-{
-  "items": [
-    {
-      "photo_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
-      "creator_id": "01ARZ3NDEKTSV4RRFFQ69G5FAX",
-      "title": "Finish line",
-      "price": 10000,
-      "discount": {
-        "id": "01ARZ3NDEKTSV4RRFFQ69G5FAY",
-        "amount": 1500,
-        "min_quantity": 1,
-        "value": 15,
-        "discount_type": "PERCENT"
-      },
-      "final_price": 8500
-    }
-  ],
-  "total_price": 8500,
-  "total_discount": 1500
-}
-```
+Send the selected `photo_ids` to `POST /api/transaction/create` (Photo calculates prices and discounts server-side):
 
 ```sh
-curl -i "$TRANSACTION_URL/api/v2/transaction/create" \
+curl -i "$TRANSACTION_URL/api/transaction/create" \
   -H "Authorization: Bearer $BUYER_TOKEN" \
   -H 'Content-Type: application/json' \
-  --data-binary @checkout.json
+  --data "{\"photo_ids\":[\"$PHOTO_ID\"]}"
 ```
 
 - **201 Created**: Save `data.transaction_id` and open `snap_token` / `redirect_url`.
 - **202 Accepted**: Order was created, but Snap token is missing. Keep `transaction_id` and check status before retrying.
-- **400 / Quote rejected**: Re-run preview (prices or availability changed).
 
-Check order status (uses unversioned `/api/transaction`):
+Check order status:
 
 ```sh
 curl -i "$TRANSACTION_URL/api/transaction/$TRANSACTION_ID" \
@@ -128,7 +104,6 @@ curl -i "$TRANSACTION_URL/api/transaction/$TRANSACTION_ID" \
 ```
 
 Other transaction endpoints:
-- `POST /api/transaction/create` — legacy v1 (accepts `photo_ids` only).
 - `GET /api/transaction/` — list buyer orders (`order=DESC`, `page=1`, `size=10`).
 - `POST /api/webhook/notify` — Midtrans payment callback (no auth; verified via SHA-512 signature).
 
