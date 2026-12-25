@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/hervibest/be-yourmoments-backup/photo-svc/internal/helper/logger"
 	"github.com/hervibest/be-yourmoments-backup/photo-svc/internal/helper/utils"
 	"github.com/nats-io/nats.go"
 )
@@ -48,15 +47,6 @@ func InitUserStream(js nats.JetStreamContext) {
 	if err != nil && err != nats.ErrStreamNameAlreadyInUse {
 		log.Fatalf("failed to create stream: %v", err)
 	}
-}
-
-func DeleteAISimilarStream(js nats.JetStreamContext, log *logger.Log) {
-	err := js.DeleteStream("AI_SIMILAR_STREAM")
-	if err != nil {
-		log.CustomError("failed to delete stream", err)
-		return
-	}
-	log.Log("successfully deleted AI_SIMILAR_STREAM")
 }
 
 func InitAISimilarStream(js nats.JetStreamContext) {
